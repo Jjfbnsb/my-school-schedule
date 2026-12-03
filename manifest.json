@@ -1,0 +1,18 @@
+{
+  "name": "Моё расписание уроков",
+  "short_name": "Расписание",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07090f",
+  "theme_color": "#07090f",
+  "description": "Расписание уроков и таймер до звонка",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
