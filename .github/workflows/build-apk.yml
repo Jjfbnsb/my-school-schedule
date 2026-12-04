@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'android_widget_source(1).zip'
+      - 'android_widget_source.zip'
       - '.github/workflows/build-apk.yml'
 
 jobs:
@@ -25,7 +25,7 @@ jobs:
       - name: Unpack project
         run: |
           mkdir android-project
-          unzip android_widget_source(1).zip -d android-project
+          unzip android_widget_source.zip -d android-project
           find android-project -name gradlew -type f
 
       - name: Build APK
