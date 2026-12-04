@@ -17,10 +17,9 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@v3
         with:
           accept-android-sdk-licenses: true
-          log-accepted-android-sdk-licenses: false
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       - name: Set up Gradle
@@ -33,8 +32,37 @@ jobs:
           mkdir android-project
           unzip android_widget_source.zip -d android-project
 
-      - name: Configure Android project
+      - name: Fix Android project
         run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          base = Path("android-project/app/src/main")
+
+          # Fix countdown: TextView -> Chronometer
+          layout = base / "res/layout/widget_schedule.xml"
+          content = layout.read_text()
+
+          pattern = r'<TextView(?=[^>]*android:id="@\+id/countdown")[^>]*/>'
+          match = re.search(pattern, content)
+
+          if not match:
+              raise SystemExit("Countdown view not found")
+
+          fixed = match.group(0).replace("<TextView", "<Chronometer", 1)
+          content = content[:match.start()] + fixed + content[match.end():]
+          layout.write_text(content)
+
+          # Fix widget description resource
+          info = base / "res/xml/schedule_widget_info.xml"
+          content = info.read_text()
+          content = re.sub(r'\s+android:description="[^"]*"', '', content)
+          info.write_text(content)
+
+          print("Widget XML fixes applied")
+          PY
+
           cat > android-project/app/build.gradle.kts <<'EOF'
           plugins {
               id("com.android.application")
@@ -62,18 +90,6 @@ jobs:
                   jvmTarget = "17"
               }
           }
-          EOF
-
-          cat > android-project/app/src/main/res/xml/schedule_widget_info.xml <<'EOF'
-          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-              android:minWidth="250dp"
-              android:minHeight="110dp"
-              android:minResizeWidth="220dp"
-              android:minResizeHeight="100dp"
-              android:updatePeriodMillis="1800000"
-              android:initialLayout="@layout/widget_schedule"
-              android:resizeMode="horizontal|vertical"
-              android:widgetCategory="home_screen" />
           EOF
 
       - name: Build APK
