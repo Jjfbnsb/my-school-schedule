@@ -17,7 +17,11 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -29,17 +33,25 @@ jobs:
           mkdir android-project
           unzip android_widget_source.zip -d android-project
 
-      - name: Fix Android configuration
+      - name: Configure Android project
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
+          cat > android-project/app/build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
 
-          p = Path("android-project/app/build.gradle.kts")
-          s = p.read_text()
+          android {
+              namespace = "com.example.schoolschedule"
+              compileSdk = 35
 
-          s = s.replace(
-              "    compileSdk = 35",
-              """    compileSdk = 35
+              defaultConfig {
+                  applicationId = "com.example.schoolschedule"
+                  minSdk = 24
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "1.0"
+              }
 
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
@@ -48,21 +60,26 @@ jobs:
 
               kotlinOptions {
                   jvmTarget = "17"
-              }"""
-          )
+              }
+          }
+          EOF
 
-          p.write_text(s)
-
-          xml = Path("android-project/app/src/main/res/xml/schedule_widget_info.xml")
-          s = xml.read_text()
-          s = s.replace('    android:description="Текущий урок и следующие занятия"\n', '')
-          xml.write_text(s)
-          PY
+          cat > android-project/app/src/main/res/xml/schedule_widget_info.xml <<'EOF'
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="250dp"
+              android:minHeight="110dp"
+              android:minResizeWidth="220dp"
+              android:minResizeHeight="100dp"
+              android:updatePeriodMillis="1800000"
+              android:initialLayout="@layout/widget_schedule"
+              android:resizeMode="horizontal|vertical"
+              android:widgetCategory="home_screen" />
+          EOF
 
       - name: Build APK
         run: |
           cd android-project
-          gradle assembleDebug
+          gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
