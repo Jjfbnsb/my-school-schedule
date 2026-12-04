@@ -1,3 +1,4 @@
+
 name: Build Android Widget APK
 
 on: [push, workflow_dispatch]
@@ -40,27 +41,39 @@ jobs:
 
           base = Path("android-project/app/src/main")
 
-          # Fix countdown: TextView -> Chronometer
+          # Fix countdown view
           layout = base / "res/layout/widget_schedule.xml"
           content = layout.read_text()
-
           pattern = r'<TextView(?=[^>]*android:id="@\+id/countdown")[^>]*/>'
           match = re.search(pattern, content)
 
-          if not match:
+          if match:
+              fixed = match.group(0).replace("<TextView", "<Chronometer", 1)
+              content = content[:match.start()] + fixed + content[match.end():]
+              layout.write_text(content)
+          elif "<Chronometer" not in content:
               raise SystemExit("Countdown view not found")
 
-          fixed = match.group(0).replace("<TextView", "<Chronometer", 1)
-          content = content[:match.start()] + fixed + content[match.end():]
-          layout.write_text(content)
-
-          # Fix widget description resource
+          # Fix widget description
           info = base / "res/xml/schedule_widget_info.xml"
           content = info.read_text()
           content = re.sub(r'\s+android:description="[^"]*"', '', content)
           info.write_text(content)
 
-          print("Widget XML fixes applied")
+          # Fix countdown time base
+          provider = base / "java/com/example/schoolschedule/ScheduleWidgetProvider.kt"
+          content = provider.read_text()
+
+          old = 'views.setChronometer(R.id.countdown, data.target, "${data.countdownLabel}: %s", true)'
+          new = 'views.setChronometer(R.id.countdown, SystemClock.elapsedRealtime() + (data.target - now), "${data.countdownLabel}: %s", true)'
+
+          if old in content:
+              content = content.replace(old, new)
+              provider.write_text(content)
+          elif new not in content:
+              raise SystemExit("Chronometer line not found")
+
+          print("Project fixes applied")
           PY
 
           cat > android-project/app/build.gradle.kts <<'EOF'
