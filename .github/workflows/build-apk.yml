@@ -1,0 +1,48 @@
+
+name: Build Android Widget APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android_widget_source.zip'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Unpack project
+        run: |
+          mkdir android-project
+          unzip android_widget_source.zip -d android-project
+          find android-project -name gradlew -type f
+
+      - name: Build APK
+        run: |
+          GRADLEW=$(find android-project -name gradlew -type f | head -n 1)
+          if [ -z "$GRADLEW" ]; then
+            echo "gradlew not found"
+            find android-project -maxdepth 6 -type f | head -n 100
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$GRADLEW")
+          cd "$PROJECT_DIR"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: school-schedule-widget-apk
+          path: android-project/**/build/outputs/apk/debug/*.apk
