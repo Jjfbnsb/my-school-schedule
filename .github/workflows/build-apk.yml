@@ -1,23 +1,13 @@
+name: Build Android Widget APK
 
-- name: Build APK
-        run: |
-          cd android-project
-          sed -i 's/android:description="[^"]*"//g' app/src/main/res/xml/schedule_widget_info.xml
-          gradle assembleDebug
-
-on:
-  workflow_dispatch:
-  push:
-    paths:
-      - 'android_widget_source.zip'
-      - '.github/workflows/build-apk.yml'
+on: [push, workflow_dispatch]
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Set up Java
@@ -35,6 +25,10 @@ jobs:
         run: |
           mkdir android-project
           unzip android_widget_source.zip -d android-project
+
+      - name: Fix widget description
+        run: |
+          sed -i 's/android:description="[^"]*"//g' android-project/app/src/main/res/xml/schedule_widget_info.xml
 
       - name: Build APK
         run: |
