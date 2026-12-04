@@ -1,5 +1,9 @@
 
-name: Build Android Widget APK
+- name: Build APK
+        run: |
+          cd android-project
+          sed -i 's/android:description="[^"]*"//g' app/src/main/res/xml/schedule_widget_info.xml
+          gradle assembleDebug
 
 on:
   workflow_dispatch:
